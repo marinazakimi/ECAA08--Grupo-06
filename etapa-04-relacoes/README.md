@@ -48,9 +48,9 @@ O simulador modela o sistema físico e lógico do drone agrícola como uma **rel
 | Integrante | Responsabilidade | Arquivos |
 |---|---|---|
 | **Arthur** | Modelo de domínio e dados do Drone Agrícola | `etapa-04-relacoes/data/drone-relacoes.json`<br>`etapa-04-relacoes/js/domain-model.js` |
-| **Caique** | Motor matemático de análise de relações e fechos | `etapa-04-relacoes/js/relations-engine.js` |
+| **Marina** | Motor matemático de análise de relações e fechos | `etapa-04-relacoes/js/relations-engine.js` |
 | **Luis Felipe** | Renderizador SVG interativo do grafo direcionado | `etapa-04-relacoes/js/graph-renderer.js` |
-| **Marina** | Interface HTML/CSS, integração e documentação | `etapa-04-relacoes/index.html`<br>`etapa-04-relacoes/css/styles.css`<br>`etapa-04-relacoes/js/app.js`<br>`etapa-04-relacoes/README.md` |
+| **Caíque** | Interface HTML/CSS, integração e documentação | `etapa-04-relacoes/index.html`<br>`etapa-04-relacoes/css/styles.css`<br>`etapa-04-relacoes/js/app.js`<br>`etapa-04-relacoes/README.md` |
 
 ---
 
