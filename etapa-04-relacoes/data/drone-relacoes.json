@@ -1,0 +1,456 @@
+{
+  "metadata": {
+    "project": "SCADA · AgroDrone",
+    "discipline": "ECAA08 — Arquitetura de Sistemas SCADA",
+    "institution": "UNIFEI",
+    "group": "Grupo 06",
+    "module": "Etapa 04 — Simulador Gráfico de Relações da Planta",
+    "plant": "Drone Agrícola de Pulverização (Estação de Solo + Unidade Embarcada)",
+    "team": [
+      { "name": "Arthur", "role": "Modelo e dados do drone" },
+      { "name": "Caique", "role": "Motor matemático de relações" },
+      { "name": "Luis Felipe", "role": "Renderização gráfica interativa do grafo" },
+      { "name": "Marina", "role": "Interface HTML/CSS, integração e documentação" }
+    ]
+  },
+  "subsystems": {
+    "solo": {
+      "id": "solo",
+      "label": "Estação de Solo",
+      "color": "#F59E5D"
+    },
+    "hidraulica": {
+      "id": "hidraulica",
+      "label": "Malha Hidráulica Embarcada",
+      "color": "#8CC7D6"
+    },
+    "voo": {
+      "id": "voo",
+      "label": "Aviônica & Energia",
+      "color": "#CFF266"
+    },
+    "supervisao": {
+      "id": "supervisao",
+      "label": "SCADA & Telemetria",
+      "color": "#F7C65E"
+    },
+    "estado": {
+      "id": "estado",
+      "label": "Estados Operacionais",
+      "color": "#B8D0C1"
+    }
+  },
+  "edgeTypes": {
+    "fluxo": {
+      "id": "fluxo",
+      "label": "Fluxo de Calda",
+      "color": "#8CC7D6",
+      "dashed": false
+    },
+    "comando": {
+      "id": "comando",
+      "label": "Comando / Atuação",
+      "color": "#F59E5D",
+      "dashed": false
+    },
+    "telemetria": {
+      "id": "telemetria",
+      "label": "Telemetria / Sensor",
+      "color": "#F7C65E",
+      "dashed": true
+    },
+    "energia": {
+      "id": "energia",
+      "label": "Alimentação Elétrica",
+      "color": "#CFF266",
+      "dashed": false
+    },
+    "transicao": {
+      "id": "transicao",
+      "label": "Transição / Dependência",
+      "color": "#B8D0C1",
+      "dashed": false
+    }
+  },
+  "presets": [
+    {
+      "id": "planta_completa",
+      "name": "Planta Completa — Operação SCADA AgroDrone",
+      "badge": "Planta Real + Auto-laços + Bidirecionais",
+      "description": "Grafo completo de acoplamento entre Estação de Solo, Malha Hidráulica, Aviônica e Servidor SCADA, incluindo auto-laços operacionais (recirculação, estabilização RTK/LiDAR e watchdog) e enlaces bidirecionais de telemetria/comando.",
+      "relationMeaning": "(u, v) ∈ R ⇔ u envia fluido, energia, comando ou telemetria direta para v",
+      "nodes": [
+        {
+          "id": "EST_TNQ",
+          "label": "Tanque de Calda",
+          "tag": "EST_LT_01",
+          "subsystem": "solo",
+          "description": "Tanque estacionário de preparo e mistura da calda agrícola (0–500 L).",
+          "x": 140,
+          "y": 135
+        },
+        {
+          "id": "EST_ABAST",
+          "label": "Skid Abastecimento",
+          "tag": "EST_PMP_01 / EST_XV_01",
+          "subsystem": "solo",
+          "description": "Bomba de transferência e válvula solenoide de engate rápido na estação de solo.",
+          "x": 140,
+          "y": 365
+        },
+        {
+          "id": "DRN_RES",
+          "label": "Reservatório VANT",
+          "tag": "DRN_LT_01",
+          "subsystem": "hidraulica",
+          "description": "Tanque embarcado de calda (0–30 L) com medição de nível ultrassônica.",
+          "x": 365,
+          "y": 425
+        },
+        {
+          "id": "DRN_PMP",
+          "label": "Bomba Pulverização",
+          "tag": "DRN_PMP_01 / DRN_PT_01",
+          "subsystem": "hidraulica",
+          "description": "Bomba hidráulica PWM embarcada com transmissor de pressão piezorresistivo.",
+          "x": 585,
+          "y": 425
+        },
+        {
+          "id": "DRN_BIC",
+          "label": "Válvulas & Bicos",
+          "tag": "DRN_XV_01 / DRN_FT_01",
+          "subsystem": "hidraulica",
+          "description": "Seccionadoras solenoides, bicos atomizadores e fluxômetro eletromagnético.",
+          "x": 790,
+          "y": 355
+        },
+        {
+          "id": "DRN_BAT",
+          "label": "Bateria LiPo 14S",
+          "tag": "DRN_ET_01",
+          "subsystem": "voo",
+          "description": "Banco energético principal (44,4–51,8 V) com monitor Hall de tensão e corrente.",
+          "x": 775,
+          "y": 140
+        },
+        {
+          "id": "DRN_NAV",
+          "label": "GNSS RTK & Altitude",
+          "tag": "DRN_GPS_01 / DRN_ZT_01",
+          "subsystem": "voo",
+          "description": "Controlador de voo com módulo GNSS RTK dual, LiDAR de copa e barômetro.",
+          "x": 570,
+          "y": 95
+        },
+        {
+          "id": "SCADA_SRV",
+          "label": "Servidor SCADA",
+          "tag": "RTU / HMI",
+          "subsystem": "supervisao",
+          "description": "Núcleo de intertravamento lógico, diagnóstico de falhas e supervisão remota.",
+          "x": 455,
+          "y": 245
+        }
+      ],
+      "edges": [
+        { "from": "EST_TNQ", "to": "EST_TNQ", "type": "fluxo", "label": "Recirculação contínua" },
+        { "from": "EST_TNQ", "to": "EST_ABAST", "type": "fluxo", "label": "Sucção de calda" },
+        { "from": "EST_ABAST", "to": "DRN_RES", "type": "fluxo", "label": "Abastecimento solo→VANT" },
+        { "from": "DRN_RES", "to": "DRN_PMP", "type": "fluxo", "label": "Alimentação da bomba" },
+        { "from": "DRN_PMP", "to": "DRN_BIC", "type": "fluxo", "label": "Linha pressurizada" },
+
+        { "from": "DRN_BAT", "to": "DRN_PMP", "type": "energia", "label": "Barramento 24 V PWM" },
+        { "from": "DRN_BAT", "to": "DRN_NAV", "type": "energia", "label": "Alimentação aviônica" },
+
+        { "from": "EST_TNQ", "to": "SCADA_SRV", "type": "telemetria", "label": "EST_LT_01 (%)" },
+        { "from": "EST_ABAST", "to": "SCADA_SRV", "type": "telemetria", "label": "Status válvula/bomba" },
+        { "from": "DRN_RES", "to": "SCADA_SRV", "type": "telemetria", "label": "DRN_LT_01 (%)" },
+        { "from": "DRN_BIC", "to": "SCADA_SRV", "type": "telemetria", "label": "DRN_FT_01 (L/min)" },
+
+        { "from": "SCADA_SRV", "to": "EST_ABAST", "type": "comando", "label": "Permissivo abastec." },
+        { "from": "SCADA_SRV", "to": "DRN_BIC", "type": "comando", "label": "Seccionamento DRN_XV_01" },
+
+        { "from": "SCADA_SRV", "to": "DRN_PMP", "type": "comando", "label": "Setpoint PWM bomba" },
+        { "from": "DRN_PMP", "to": "SCADA_SRV", "type": "telemetria", "label": "DRN_PT_01 (bar)" },
+
+        { "from": "SCADA_SRV", "to": "DRN_NAV", "type": "comando", "label": "Rota / RTL seguro" },
+        { "from": "DRN_NAV", "to": "SCADA_SRV", "type": "telemetria", "label": "RTK & altitude LiDAR" },
+
+        { "from": "DRN_BAT", "to": "SCADA_SRV", "type": "telemetria", "label": "DRN_ET_01 (V / %)" },
+        { "from": "SCADA_SRV", "to": "DRN_BAT", "type": "comando", "label": "Corte carga crítica" },
+
+        { "from": "DRN_NAV", "to": "DRN_NAV", "type": "transicao", "label": "Malha RTK/LiDAR" },
+        { "from": "SCADA_SRV", "to": "SCADA_SRV", "type": "transicao", "label": "Watchdog SCADA" }
+      ]
+    },
+    {
+      "id": "ordem_parcial",
+      "name": "Ordem Parcial — Hierarquia de Permissivos & Fluxo",
+      "badge": "Reflexiva · Antissimétrica · Transitiva",
+      "description": "Relação de precedência causal (u ⪯ v): u é pré-requisito físico ou lógico de v para liberar a pulverização. É reflexiva, antissimétrica e transitiva, porém não total porque o Tanque de Solo e a Bateria do Drone são ramos paralelos independentes.",
+      "relationMeaning": "(u, v) ∈ R ⇔ u é pré-requisito causal (ou igual) para a operação de v",
+      "nodes": [
+        {
+          "id": "EST_TNQ",
+          "label": "Tanque de Solo",
+          "tag": "EST_LT_01",
+          "subsystem": "solo",
+          "description": "Pré-requisito de calda preparada na estação de solo.",
+          "x": 140,
+          "y": 155
+        },
+        {
+          "id": "EST_ABAST",
+          "label": "Skid Abastecimento",
+          "tag": "EST_PMP_01",
+          "subsystem": "solo",
+          "description": "Transfere a calda do tanque estacionário ao reservatório do drone.",
+          "x": 310,
+          "y": 155
+        },
+        {
+          "id": "DRN_RES",
+          "label": "Reservatório VANT",
+          "tag": "DRN_LT_01",
+          "subsystem": "hidraulica",
+          "description": "Armazena a calda embarcada disponível para bombeamento.",
+          "x": 495,
+          "y": 155
+        },
+        {
+          "id": "DRN_BAT",
+          "label": "Bateria LiPo 14S",
+          "tag": "DRN_ET_01",
+          "subsystem": "voo",
+          "description": "Fonte energética paralela necessária para bomba e aviônica.",
+          "x": 310,
+          "y": 405
+        },
+        {
+          "id": "DRN_PMP",
+          "label": "Bomba Embarcada",
+          "tag": "DRN_PMP_01",
+          "subsystem": "hidraulica",
+          "description": "Depende tanto do reservatório (calda) quanto da bateria (energia).",
+          "x": 635,
+          "y": 280
+        },
+        {
+          "id": "DRN_BIC",
+          "label": "Bicos Pulverizadores",
+          "tag": "DRN_XV_01",
+          "subsystem": "hidraulica",
+          "description": "Atuação final de pulverização na faixa de aplicação.",
+          "x": 815,
+          "y": 185
+        },
+        {
+          "id": "DRN_NAV",
+          "label": "Voo em Rota RTK",
+          "tag": "DRN_GPS_01",
+          "subsystem": "voo",
+          "description": "Sustentação e navegação autônoma alimentadas pela bateria.",
+          "x": 815,
+          "y": 405
+        }
+      ],
+      "edges": [
+        { "from": "EST_TNQ", "to": "EST_TNQ", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "EST_ABAST", "to": "EST_ABAST", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "DRN_RES", "to": "DRN_RES", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "DRN_BAT", "to": "DRN_BAT", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "DRN_PMP", "to": "DRN_PMP", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "DRN_BIC", "to": "DRN_BIC", "type": "transicao", "label": "Auto-permissivo" },
+        { "from": "DRN_NAV", "to": "DRN_NAV", "type": "transicao", "label": "Auto-permissivo" },
+
+        { "from": "EST_TNQ", "to": "EST_ABAST", "type": "fluxo", "label": "Libera sucção" },
+        { "from": "EST_TNQ", "to": "DRN_RES", "type": "transicao", "label": "Fecho transitivo" },
+        { "from": "EST_TNQ", "to": "DRN_PMP", "type": "transicao", "label": "Fecho transitivo" },
+        { "from": "EST_TNQ", "to": "DRN_BIC", "type": "transicao", "label": "Fecho transitivo" },
+
+        { "from": "EST_ABAST", "to": "DRN_RES", "type": "fluxo", "label": "Enche VANT" },
+        { "from": "EST_ABAST", "to": "DRN_PMP", "type": "transicao", "label": "Fecho transitivo" },
+        { "from": "EST_ABAST", "to": "DRN_BIC", "type": "transicao", "label": "Fecho transitivo" },
+
+        { "from": "DRN_RES", "to": "DRN_PMP", "type": "fluxo", "label": "Calda na sucção" },
+        { "from": "DRN_RES", "to": "DRN_BIC", "type": "transicao", "label": "Fecho transitivo" },
+
+        { "from": "DRN_BAT", "to": "DRN_PMP", "type": "energia", "label": "Alimenta bomba" },
+        { "from": "DRN_BAT", "to": "DRN_BIC", "type": "transicao", "label": "Fecho transitivo" },
+        { "from": "DRN_BAT", "to": "DRN_NAV", "type": "energia", "label": "Alimenta propulsão" },
+
+        { "from": "DRN_PMP", "to": "DRN_BIC", "type": "fluxo", "label": "Pressuriza bicos" }
+      ]
+    },
+    {
+      "id": "ordem_total",
+      "name": "Ordem Total — Sequência Linear de Estados da Missão",
+      "badge": "Ordem Parcial + Totalidade",
+      "description": "Cadeia sequencial completa dos estados operacionais da missão agrícola (S0 ≤ S1 ≤ S2 ≤ S3 ≤ S4). Todos os pares de estados são comparáveis entre si, satisfazendo Reflexividade, Antissimetria, Transitividade e Totalidade.",
+      "relationMeaning": "(Si, Sj) ∈ R ⇔ o estado Si precede ou coincide com Sj na linha do tempo da missão",
+      "nodes": [
+        {
+          "id": "S0_SOLO",
+          "label": "S0 · Prontidão Solo",
+          "tag": "EST_CHECK",
+          "subsystem": "estado",
+          "description": "Checagem pré-voo, telemetria pareada e calibração de sensores.",
+          "x": 115,
+          "y": 280
+        },
+        {
+          "id": "S1_ABAST",
+          "label": "S1 · Abastecimento",
+          "tag": "EST_XV_01=1",
+          "subsystem": "solo",
+          "description": "Transferência controlada de calda da estação de solo para o VANT.",
+          "x": 290,
+          "y": 280
+        },
+        {
+          "id": "S2_DECOL",
+          "label": "S2 · Decolagem RTK",
+          "tag": "DRN_ZT_01↑",
+          "subsystem": "voo",
+          "description": "Subida vertical até a altitude de cruzeiro e alinhamento ao talhão.",
+          "x": 465,
+          "y": 280
+        },
+        {
+          "id": "S3_PULV",
+          "label": "S3 · Pulverização",
+          "tag": "DRN_PMP_01>0",
+          "subsystem": "hidraulica",
+          "description": "Aplicação ativa sobre a lavoura com controle de vazão e pressão.",
+          "x": 640,
+          "y": 280
+        },
+        {
+          "id": "S4_POUSO",
+          "label": "S4 · Retorno & Pouso",
+          "tag": "RTL_SAFE",
+          "subsystem": "supervisao",
+          "description": "Corte de bicos, retorno à base (RTL) e desarmamento seguro.",
+          "x": 815,
+          "y": 280
+        }
+      ],
+      "edges": [
+        { "from": "S0_SOLO", "to": "S0_SOLO", "type": "transicao", "label": "S0 ≤ S0" },
+        { "from": "S1_ABAST", "to": "S1_ABAST", "type": "transicao", "label": "S1 ≤ S1" },
+        { "from": "S2_DECOL", "to": "S2_DECOL", "type": "transicao", "label": "S2 ≤ S2" },
+        { "from": "S3_PULV", "to": "S3_PULV", "type": "transicao", "label": "S3 ≤ S3" },
+        { "from": "S4_POUSO", "to": "S4_POUSO", "type": "transicao", "label": "S4 ≤ S4" },
+
+        { "from": "S0_SOLO", "to": "S1_ABAST", "type": "transicao", "label": "Libera abastec." },
+        { "from": "S0_SOLO", "to": "S2_DECOL", "type": "transicao", "label": "S0 ≤ S2" },
+        { "from": "S0_SOLO", "to": "S3_PULV", "type": "transicao", "label": "S0 ≤ S3" },
+        { "from": "S0_SOLO", "to": "S4_POUSO", "type": "transicao", "label": "S0 ≤ S4" },
+
+        { "from": "S1_ABAST", "to": "S2_DECOL", "type": "transicao", "label": "Tanque cheio" },
+        { "from": "S1_ABAST", "to": "S3_PULV", "type": "transicao", "label": "S1 ≤ S3" },
+        { "from": "S1_ABAST", "to": "S4_POUSO", "type": "transicao", "label": "S1 ≤ S4" },
+
+        { "from": "S2_DECOL", "to": "S3_PULV", "type": "transicao", "label": "Chegou ao talhão" },
+        { "from": "S2_DECOL", "to": "S4_POUSO", "type": "transicao", "label": "S2 ≤ S4" },
+
+        { "from": "S3_PULV", "to": "S4_POUSO", "type": "transicao", "label": "Fim de faixa / RTL" }
+      ]
+    },
+    {
+      "id": "equivalencia",
+      "name": "Equivalência — Partição por Domínio Físico",
+      "badge": "Reflexiva · Simétrica · Transitiva",
+      "description": "Particiona os elementos do drone em três classes de equivalência acopladas: Estação de Solo, Malha Hidráulica Embarcada e Aviônica/Energia. Configura Relação de Equivalência (não é ordem por violar a antissimetria nos pares bidirecionais).",
+      "relationMeaning": "(u, v) ∈ R ⇔ u e v pertencem ao mesmo subsistema físico de operação",
+      "nodes": [
+        {
+          "id": "EST_TNQ",
+          "label": "Tanque de Solo",
+          "tag": "EST_LT_01",
+          "subsystem": "solo",
+          "description": "Classe 1: Estação de Solo.",
+          "x": 165,
+          "y": 170
+        },
+        {
+          "id": "EST_ABAST",
+          "label": "Bomba Abastec.",
+          "tag": "EST_PMP_01",
+          "subsystem": "solo",
+          "description": "Classe 1: Estação de Solo.",
+          "x": 165,
+          "y": 390
+        },
+        {
+          "id": "DRN_RES",
+          "label": "Reservatório VANT",
+          "tag": "DRN_LT_01",
+          "subsystem": "hidraulica",
+          "description": "Classe 2: Malha Hidráulica Embarcada.",
+          "x": 460,
+          "y": 130
+        },
+        {
+          "id": "DRN_PMP",
+          "label": "Bomba Pulveriz.",
+          "tag": "DRN_PMP_01",
+          "subsystem": "hidraulica",
+          "description": "Classe 2: Malha Hidráulica Embarcada.",
+          "x": 385,
+          "y": 385
+        },
+        {
+          "id": "DRN_BIC",
+          "label": "Bicos & Válvulas",
+          "tag": "DRN_XV_01",
+          "subsystem": "hidraulica",
+          "description": "Classe 2: Malha Hidráulica Embarcada.",
+          "x": 555,
+          "y": 385
+        },
+        {
+          "id": "DRN_BAT",
+          "label": "Bateria LiPo 14S",
+          "tag": "DRN_ET_01",
+          "subsystem": "voo",
+          "description": "Classe 3: Aviônica & Energia.",
+          "x": 765,
+          "y": 170
+        },
+        {
+          "id": "DRN_NAV",
+          "label": "GNSS RTK & LiDAR",
+          "tag": "DRN_GPS_01",
+          "subsystem": "voo",
+          "description": "Classe 3: Aviônica & Energia.",
+          "x": 765,
+          "y": 390
+        }
+      ],
+      "edges": [
+        { "from": "EST_TNQ", "to": "EST_TNQ", "type": "fluxo", "label": "Mesmo subsistema" },
+        { "from": "EST_ABAST", "to": "EST_ABAST", "type": "fluxo", "label": "Mesmo subsistema" },
+        { "from": "EST_TNQ", "to": "EST_ABAST", "type": "fluxo", "label": "Solo ↔ Solo" },
+        { "from": "EST_ABAST", "to": "EST_TNQ", "type": "fluxo", "label": "Solo ↔ Solo" },
+
+        { "from": "DRN_RES", "to": "DRN_RES", "type": "fluxo", "label": "Mesma malha" },
+        { "from": "DRN_PMP", "to": "DRN_PMP", "type": "fluxo", "label": "Mesma malha" },
+        { "from": "DRN_BIC", "to": "DRN_BIC", "type": "fluxo", "label": "Mesma malha" },
+        { "from": "DRN_RES", "to": "DRN_PMP", "type": "fluxo", "label": "Hidráulica" },
+        { "from": "DRN_PMP", "to": "DRN_RES", "type": "fluxo", "label": "Hidráulica" },
+        { "from": "DRN_PMP", "to": "DRN_BIC", "type": "fluxo", "label": "Hidráulica" },
+        { "from": "DRN_BIC", "to": "DRN_PMP", "type": "fluxo", "label": "Hidráulica" },
+        { "from": "DRN_RES", "to": "DRN_BIC", "type": "fluxo", "label": "Hidráulica" },
+        { "from": "DRN_BIC", "to": "DRN_RES", "type": "fluxo", "label": "Hidráulica" },
+
+        { "from": "DRN_BAT", "to": "DRN_BAT", "type": "energia", "label": "Mesmo bloco" },
+        { "from": "DRN_NAV", "to": "DRN_NAV", "type": "energia", "label": "Mesmo bloco" },
+        { "from": "DRN_BAT", "to": "DRN_NAV", "type": "energia", "label": "Voo ↔ Voo" },
+        { "from": "DRN_NAV", "to": "DRN_BAT", "type": "telemetria", "label": "Voo ↔ Voo" }
+      ]
+    }
+  ]
+}
+
