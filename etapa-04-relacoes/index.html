@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Etapa 04 — Relações Binárias da Planta | SCADA · AgroDrone</title>
+  <meta name="description" content="Módulo 4 (Relações Binárias) do projeto SCADA · AgroDrone — Grupo 06, ECAA08, UNIFEI. Simulador gráfico de relações sobre o Drone Agrícola de Pulverização.">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/domain-model.js"></script>
+  <script defer src="js/relations-engine.js"></script>
+  <script defer src="js/graph-renderer.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#simulador">Ir para o simulador</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="dot" aria-hidden="true"></span>
+        <span>SCADA · AgroDrone</span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Abrir navegação" aria-expanded="false">☰</button>
+
+      <nav class="nav-links" id="navLinks" aria-label="Etapas do projeto">
+        <a href="../index.html">01 · Lógica</a>
+        <a href="../etapa-02-grafos.html">02 · Grafos</a>
+        <a href="../etapa-03-arvores.html">03 · Árvores</a>
+        <a href="index.html" class="active" aria-current="page">04 · Relações</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">UNIFEI · ECAA08 · GRUPO 06 · MÓDULO 04</span>
+          <h1>Simulador Gráfico de <em>Relações Binárias</em> da Planta.</h1>
+          <p class="lead">
+            Modelagem da relação binária <code>R ⊆ V × V</code> entre os subsistemas do
+            <strong>Drone Agrícola de Pulverização</strong> (estação de solo, reservatório, bomba,
+            bicos, bateria LiPo, GNSS RTK/altitude e servidor SCADA), com verificação matemática em
+            tempo real de Reflexividade, Simetria, Antissimetria, Transitividade e Classificação de Ordem.
+          </p>
+        </div>
+
+        <aside class="preset-panel" aria-label="Cenários da planta">
+          <div class="preset-head">
+            <span class="mini-label">CENÁRIOS PRÉ-CONFIGURADOS DA PLANTA</span>
+            <span id="presetBadge" class="badge-pill">Planta Real</span>
+          </div>
+          <div id="presetButtons" class="preset-buttons" role="group" aria-label="Selecionar cenário"></div>
+          <p id="presetDescription" class="preset-desc"></p>
+          <div class="relation-meaning">
+            <span class="meaning-tag">Significado de R:</span>
+            <code id="relationMeaningText"></code>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="simulador" class="workspace-section">
+      <div class="wrap">
+        <div class="workbench">
+          <!-- COLUNA ESQUERDA: GRAFO + INSPETOR + MATRIZ -->
+          <div class="left-column">
+            <div class="panel graph-panel">
+              <div class="toolbar">
+                <div class="toolbar-group">
+                  <span class="toolbar-label">Layout</span>
+                  <button type="button" class="btn btn-sm" id="btnLayoutSubsystem" title="Organizar por subsistema físico">Subsistemas</button>
+                  <button type="button" class="btn btn-sm" id="btnLayoutCircular" title="Disposição circular">Circular</button>
+                </div>
+
+                <div class="toolbar-group">
+                  <span class="toolbar-label">Fechos de R</span>
+                  <button type="button" class="btn btn-sm btn-accent" id="btnClosureReflexive" title="Adicionar todos os auto-laços (v, v) ausentes">+ Reflexivo</button>
+                  <button type="button" class="btn btn-sm btn-accent" id="btnClosureSymmetric" title="Adicionar arestas reversas (v, u) ausentes">+ Simétrico</button>
+                  <button type="button" class="btn btn-sm btn-accent" id="btnClosureTransitive" title="Aplicar fecho transitivo via Warshall">+ Transitivo</button>
+                </div>
+
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-sm btn-warn" id="btnClearEdges" title="Remover todas as arestas mantendo os vértices">Limpar R</button>
+                  <button type="button" class="btn btn-sm" id="btnResetPreset" title="Restaurar cenário selecionado">Resetar</button>
+                </div>
+              </div>
+
+              <div class="canvas-wrap">
+                <svg id="graphSvg" class="graph-svg" role="img" aria-label="Grafo direcionado das relações binárias do drone agrícola"></svg>
+
+                <div class="zoom-controls" aria-label="Controles de zoom">
+                  <button type="button" id="btnZoomIn" title="Aumentar zoom">+</button>
+                  <button type="button" id="btnZoomReset" title="Centralizar">1:1</button>
+                  <button type="button" id="btnZoomOut" title="Diminuir zoom">−</button>
+                </div>
+
+                <div id="hoverHud" class="hover-hud" aria-live="polite">
+                  Passe o mouse ou clique em um vértice/aresta para inspecionar. Arraste vértices para reorganizar.
+                </div>
+              </div>
+
+              <div class="legend-bar">
+                <div class="legend-items" id="legendItems"></div>
+                <div class="metrics-strip">
+                  <span><strong id="metricVertices">0</strong> vértices |V|</span>
+                  <span><strong id="metricEdges">0</strong> pares |R|</span>
+                  <span><strong id="metricLoops">0</strong> auto-laços</span>
+                  <span><strong id="metricBidir">0</strong> bidirecionais</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- INSPETOR DO ELEMENTO SELECIONADO -->
+            <div class="panel inspector-panel" id="inspectorPanel">
+              <div class="panel-header-row">
+                <h3>Inspetor de Elemento</h3>
+                <button type="button" class="btn btn-xs" id="btnClearHighlight" hidden>Limpar destaque</button>
+              </div>
+              <div id="inspectorBody" class="inspector-body">
+                <p class="muted-note">Selecione qualquer vértice ou aresta no grafo para ver detalhes SCADA, criar auto-laço, adicionar par reverso ou remover da relação.</p>
+              </div>
+            </div>
+
+            <!-- MATRIZ DE ADJACÊNCIA E CONJUNTO FORMAL -->
+            <div class="panel formal-panel">
+              <div class="subtabs" role="tablist" aria-label="Representações formais da relação">
+                <button type="button" class="subtab active" data-subtab="matrix" role="tab" aria-selected="true">Matriz de Adjacência M<sub>R</sub> (interativa)</button>
+                <button type="button" class="subtab" data-subtab="pairs" role="tab" aria-selected="false">Conjunto Formal R = {(u, v)}</button>
+              </div>
+
+              <div id="tabMatrix" class="subtab-pane active">
+                <p class="helper-line">Clique em qualquer célula <code>(linha u, coluna v)</code> para incluir ou remover o par ordenado <code>(u, v) ∈ R</code> em tempo real. A diagonal principal representa os auto-laços.</p>
+                <div id="matrixContainer" class="matrix-scroll"></div>
+              </div>
+
+              <div id="tabPairs" class="subtab-pane" hidden>
+                <p class="helper-line">Listagem completa de V e R com destaque para auto-laços e pares simétricos.</p>
+                <div id="formalPairsContainer" class="formal-pairs"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUNA DIREITA: ANÁLISE MATEMÁTICA + EDITOR DINÂMICO -->
+          <div class="right-column">
+            <!-- CLASSIFICAÇÃO DA RELAÇÃO -->
+            <div class="panel classification-card" id="classificationCard" aria-live="polite">
+              <div class="class-head">
+                <span class="mini-label">CLASSIFICAÇÃO DA RELAÇÃO BINÁRIA R</span>
+                <span id="classificationBadge" class="class-badge">Analisando…</span>
+              </div>
+              <h2 id="classificationTitle">—</h2>
+              <p id="classificationSummary" class="class-summary"></p>
+              <div id="classificationFlags" class="class-flags"></div>
+            </div>
+
+            <!-- PROPRIEDADES EM TEMPO REAL -->
+            <div class="panel properties-panel">
+              <div class="panel-header-row">
+                <div>
+                  <span class="mini-label">VERIFICAÇÃO EM TEMPO REAL</span>
+                  <h3>Propriedades de R sobre V</h3>
+                </div>
+                <span class="hint-text">Clique para destacar pares no grafo</span>
+              </div>
+              <div id="propertiesList" class="properties-list"></div>
+            </div>
+
+            <!-- EDITOR DINÂMICO DE VÉRTICES E ARESTAS -->
+            <div class="panel editor-panel">
+              <div class="subtabs" role="tablist" aria-label="Edição dinâmica do grafo">
+                <button type="button" class="subtab active" data-edittab="add-edge" role="tab" aria-selected="true">+ Aresta (R)</button>
+                <button type="button" class="subtab" data-edittab="add-node" role="tab" aria-selected="false">+ Vértice (V)</button>
+                <button type="button" class="subtab" data-edittab="manage" role="tab" aria-selected="false">Gerenciar V &amp; R</button>
+              </div>
+
+              <!-- FORM ADICIONAR ARESTA -->
+              <form id="formAddEdge" class="editor-form" autocomplete="off">
+                <div class="form-row-2">
+                  <label>
+                    <span>Origem (u)</span>
+                    <select id="edgeFromSelect" required></select>
+                  </label>
+                  <label>
+                    <span>Destino (v)</span>
+                    <select id="edgeToSelect" required></select>
+                  </label>
+                </div>
+
+                <div class="form-row-2">
+                  <label>
+                    <span>Tipo de conexão</span>
+                    <select id="edgeTypeSelect"></select>
+                  </label>
+                  <label>
+                    <span>Rótulo da aresta</span>
+                    <input type="text" id="edgeLabelInput" maxlength="32" placeholder="Ex.: Comando PWM, Fluxo...">
+                  </label>
+                </div>
+
+                <div class="checkbox-row">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="edgeBidirectionalCheck">
+                    <span>Criar ligação bidirecional <code>(u→v e v→u)</code></span>
+                  </label>
+                  <button type="button" class="btn btn-xs" id="btnQuickSelfLoop">Auto-laço (u → u)</button>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Adicionar aresta à relação R</button>
+              </form>
+
+              <!-- FORM ADICIONAR VÉRTICE -->
+              <form id="formAddNode" class="editor-form" hidden autocomplete="off">
+                <div class="form-row-2">
+                  <label>
+                    <span>ID curto (único)</span>
+                    <input type="text" id="nodeIdInput" maxlength="14" placeholder="Ex.: DRN_FLT" required>
+                  </label>
+                  <label>
+                    <span>Tag ISA 5.1</span>
+                    <input type="text" id="nodeTagInput" maxlength="22" placeholder="Ex.: DRN_PDT_01">
+                  </label>
+                </div>
+
+                <div class="form-row-2">
+                  <label>
+                    <span>Nome do elemento</span>
+                    <input type="text" id="nodeLabelInput" maxlength="28" placeholder="Ex.: Filtro de Linha" required>
+                  </label>
+                  <label>
+                    <span>Subsistema</span>
+                    <select id="nodeSubsystemSelect"></select>
+                  </label>
+                </div>
+
+                <label>
+                  <span>Descrição funcional (opcional)</span>
+                  <input type="text" id="nodeDescInput" maxlength="120" placeholder="Papel do componente no drone agrícola ou estação de solo">
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-block">Adicionar vértice ao conjunto V</button>
+              </form>
+
+              <!-- GERENCIAR LISTA DE V E R -->
+              <div id="manageContainer" class="manage-container" hidden>
+                <div class="manage-block">
+                  <h4>Vértices em V (<span id="manageNodeCount">0</span>)</h4>
+                  <ul id="manageNodeList" class="manage-list"></ul>
+                </div>
+                <div class="manage-block">
+                  <h4>Arestas em R (<span id="manageEdgeCount">0</span>)</h4>
+                  <ul id="manageEdgeList" class="manage-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>SCADA · AgroDrone — Módulo 04 (Relações Binárias)</strong>
+        <p>UNIFEI · ECAA08 · Grupo 06 — Arthur, Caique, Luis Felipe e Marina</p>
+      </div>
+      <div class="footer-links">
+        <a href="README.md">Documentação do Módulo 04</a>
+        <a href="../index.html">Voltar à Etapa 01</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
+
